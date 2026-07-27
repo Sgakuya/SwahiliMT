@@ -4,10 +4,12 @@
 __pycache__/
 *.pyc
 venv/
-data/original-docs/
-data/processed/
-data/raw/
-MyMiniPaper/
+.venv/
+models/
+data/
 notebooks/
 notes/
+outputs/
 papers/
+PriorWork/
+results/

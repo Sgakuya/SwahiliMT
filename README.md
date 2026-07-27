@@ -1,5 +1,3 @@
-# SwahiliMT
-
 # Motivating question(s)
 
 Do popular machine translation models introduce gender bias when translating from an ungendered language to gendered languages?
@@ -28,3 +26,6 @@ Data split:
 1. West centric roles, names, titles, professions, actions
 1. Simple sentences, limited in structure
 1. 
+
+
+

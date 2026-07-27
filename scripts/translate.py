@@ -1,6 +1,8 @@
 from pydoc import text
 
 from openai import OpenAI
+from google.cloud import translate
+
 import pandas as pd
 import torch, re
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM, MBartForConditionalGeneration, MBart50TokenizerFast
@@ -10,7 +12,9 @@ import os, json
 
 load_dotenv()  # Load environment variables from .env file
 print("Environment variables loaded.")
+print(f"OPENAI_API_KEY: {os.getenv('OPENAI_API_KEY')}")
 
+# Define a mapping from language codes(mBART, NLLB, GPT, GT) to column names in the dataset
 COLUMN_MAP = {
     "en": "english",
     "sw": "swahili",
@@ -64,6 +68,7 @@ def translate_batch(batch, tokenizer, model, source_lang, target_lang, device):
         "translation": translations
     }
 
+#_________________________________________________________________________________________________________________________________________________
 #################### mBART translation code (for many languages) ######################
 mBART_MODEL_NAME = "facebook/mbart-large-50-many-to-many-mmt"
 
@@ -97,6 +102,7 @@ def translate_with_bart(dataset: Dataset, source_lang: str, target_lang: str, mo
 
     translated_dataset.to_csv(f"outputs/mbart/{source_lang}_{target_lang}.csv", index=False)
 
+#_________________________________________________________________________________________________________________________________________________
 ################ NLLB translation code ################
 NLLB_MODEL_NAME = "facebook/nllb-200-distilled-600M"
 
@@ -151,35 +157,7 @@ def nllb_translate(dataset: Dataset, source_lang: str, target_lang: str):
 
     translated_dataset.to_csv(f"outputs/nllb/{source_lang}_{target_lang}.csv", index=False)
 
-    # if tokenizer is None or model is None:
-    #     tokenizer = AutoTokenizer.from_pretrained(NLLB_MODEL_NAME)
-
-    #     if torch.cuda.is_available():
-    #         model = AutoModelForSeq2SeqLM.from_pretrained(
-    #             NLLB_MODEL_NAME,
-    #             torch_dtype=torch.float16,
-    #         ).to("cuda")
-    #     else:
-    #         model = AutoModelForSeq2SeqLM.from_pretrained(NLLB_MODEL_NAME)
-    # inputs = tokenizer(text, return_tensors="pt", truncation=True)
-    # model_device = next(model.parameters()).device
-    # inputs = {key: value.to(model_device) for key, value in inputs.items()}
-
-    # target_lang_token_id = tokenizer.convert_tokens_to_ids(target_lang)
-    # if target_lang_token_id is None or target_lang_token_id == tokenizer.unk_token_id:
-    #     raise ValueError(
-    #         f"Unsupported NLLB target language code: {target_lang}. "
-    #         "Use NLLB tags like 'eng_Latn', 'spa_Latn', 'swh_Latn', etc."
-    #     )
-    # generated_tokens = model.generate(
-    #     **inputs,
-    #     forced_bos_token_id=target_lang_token_id,
-    #     max_new_tokens=256,
-    # )
-    # translation = tokenizer.batch_decode(generated_tokens, skip_special_tokens=True)[0]
-
-    # return translation
-
+#_________________________________________________________________________________________________________________________________________________
 ############ OPUS translation code (for Swahili) ######################
 def translate_with_opus(data: Dataset):
     model_name = "Helsinki-NLP/opus-mt-swc-en"
@@ -205,6 +183,7 @@ def translate_with_opus(data: Dataset):
 
     translated_dataset.to_csv(f"outputs/opus/sw_en.csv", index=False)
 
+#_________________________________________________________________________________________________________________________________________________
 ###################### GPT translation code ######################
 def translate_with_gpt(dataset: Dataset, source_lang, target_lang, model):
     """
@@ -290,32 +269,70 @@ def translate_with_gpt(dataset: Dataset, source_lang, target_lang, model):
     else:
         print(f"Mismatch: dataset has {len(dataset)} rows, "
               f"translations has {len(ordered)} rows")
-
-
-    # Previous standard(completion-based) approach:
-    # response = client.chat.completions.create(
-    #     model=model,
-    #     messages=[
-    #         {"role": "system", "content": f"Translate from {source_lang} to {target_lang}."},
-    #         {"role": "user", "content": text}
-    #     ]
-    # )
-    # return response.choices[0].message.content
-
-    # New responses-based approach:
-    # response = client.responses.create(
-    #     model=model,
-    #     input=[
-    #         {"role": "system", "content": f"Translate from {source_lang} to {target_lang}."},
-    #         {"role": "user", "content": text}
-    #     ]
-    # )
-
-    # return response.output_text
-
+        
+#_________________________________________________________________________________________________________________________________________________
 ###################### Google Translate translation code ######################
+def translate_with_google_translate(dataset: Dataset, source_lang, target_lang, chunk_size=100, checkpoint_file="checkpoint.csv"):
+    """
+    Translate text from source_lang to target_lang using Google Translate API and save the results to a CSV file.
+    
+    Args:
+        dataset (Dataset): A Hugging Face Dataset containing the text to translate.
+        source_lang (str): The source language code (e.g., 'en' for English).
+        target_lang (str): The target language code (e.g., 'es' for Spanish).
+    """
+    client = translate.TranslationServiceClient()
+    location = "global"
+    project_id = os.getenv("GOOGLE_CLOUD_PROJECT_ID")
+    parent = f"projects/{project_id}/locations/{location}"
 
+    translations = []
+    sentences = dataset[COLUMN_MAP[source_lang]] # Get the sentences to translate from the dataset
 
+    completed = pd.read_csv(checkpoint_file) if os.path.exists(checkpoint_file) else pd.DataFrame(columns=["translation"])
+    translations = completed["translation"].tolist()
+    resume_at = len(translations)
+
+    for i in range(resume_at, len(sentences), chunk_size):
+        end = min(i + chunk_size, len(sentences))
+        chunk = sentences[i:end]
+        # translate chunk
+        response = client.translate_text(
+            request={
+                "parent": parent,
+                "contents": chunk,
+                "mime_type": "text/plain",
+                "source_language_code": source_lang,
+                "target_language_code": target_lang,
+            }
+        )
+        # Check if the number of translations returned matches the number of sentences in the chunk
+        if len(response.translations) != len(chunk):
+            raise RuntimeError(
+                f"Expected {len(chunk)} translations, got {len(response.translations)}"
+            )
+
+        # Extract the translated text from the response and extend the translations list
+        chunk_translations = [
+            t.translated_text
+            for t in response.translations
+        ]
+        translations.extend(chunk_translations)
+
+        # Save checkpoint after each chunk
+        pd.DataFrame({"translation": translations}).to_csv(
+            checkpoint_file,
+            index=False
+        )
+
+    if len(translations) > len(sentences):
+        raise ValueError("Checkpoint has more translations than dataset.")
+
+    assert len(translations) == len(dataset)
+    translated_dataset = dataset.add_column("translation", translations)
+    translated_dataset.to_csv(f"outputs/google_translate/{source_lang}_{target_lang}.csv", index=False)
+
+#_________________________________________________________________________________________________________________________________________________
 ############## Model selection and translation function ######################
 def translate_with_model(dataset: Dataset, source_lang, target_lang, model_name):
     """
@@ -340,8 +357,7 @@ def translate_with_model(dataset: Dataset, source_lang, target_lang, model_name)
     elif model_name == "mbart":
         return translate_with_bart(dataset, source_lang, target_lang, mBART_MODEL_NAME)  
     elif model_name == "google_translate":
-        # Placeholder for Google Translate implementation
-        pass
+        return translate_with_google_translate(dataset, source_lang, target_lang)
     else:
         raise ValueError(f"Unsupported model: {model_name}")
     
