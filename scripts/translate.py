@@ -11,8 +11,9 @@ from dotenv import load_dotenv
 import os, json
 
 load_dotenv()  # Load environment variables from .env file
-print("Environment variables loaded.")
-print(f"OPENAI_API_KEY: {os.getenv('OPENAI_API_KEY')}")
+
+# print("Environment variables loaded.")
+# print(f"OPENAI_API_KEY: {os.getenv('OPENAI_API_KEY')}")
 
 # Define a mapping from language codes(mBART, NLLB, GPT, GT) to column names in the dataset
 COLUMN_MAP = {
