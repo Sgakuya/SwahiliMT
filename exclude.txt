@@ -1,0 +1,13 @@
+.vscode
+.node_modules/
+.git/
+__pycache__/
+*.pyc
+venv/
+data/original-docs/
+data/processed/
+data/raw/
+MyMiniPaper/
+notebooks/
+notes/
+papers/

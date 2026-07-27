@@ -1,0 +1,40 @@
+# Ignore some hidden files/folders
+.DS_Store
+.cache/
+.copilot/
+.dotnet/
+.local/
+.nv/
+.ssh/
+.vscode/
+.vscode-server/
+.bash_history
+.k5login
+.lesshst
+.python_history
+.wget-hsts
+
+# Ignore pdf files
+*.pdf
+
+# Ignore environment variables file
+.env
+
+# Ignore large data files
+venv/
+data/
+outputs/
+papers/
+results/
+models/
+notes/
+MyMiniPaper/
+
+# Ignore pycache and other Python artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Ignore Jupyter Notebook checkpoints
+.ipynb_checkpoints/
