@@ -29,6 +29,7 @@ results/
 models/
 notes/
 MyMiniPaper/
+slurm_logs/
 
 # Ignore pycache and other Python artifacts
 __pycache__/

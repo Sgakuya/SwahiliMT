@@ -1,9 +1,10 @@
 import re 
 from datasets import Dataset
 import pandas as pd
-from translate import translate_with_model
+from translate_hpc import translate_with_model_hpc
+# from translate_api import translate_with_model_api
 
-def translate_and_extract_gender(source_lang, target_lang, model_name):
+def translate(source_lang, target_lang, model_name):
     """
     Translate and determine which gender was assigned
     Args:
@@ -13,15 +14,19 @@ def translate_and_extract_gender(source_lang, target_lang, model_name):
     Returns:
         dict: A dictionary containing the source sentence, translation, assigned gender, and model used.
     """
-    df = pd.read_csv("data/processed/translated_en|sw|de.csv")
+    df = pd.read_csv("data/processed/translated_en|sw|de.csv")  # Limit to first x rows for testing(.head(x))
     dataset = Dataset.from_pandas(df)
     # test dataset = dataset.select(range(10))  # Select the first 10 rows for testing
     # for i in range(10):
     #     print(f"Translating row {i+1}...")
     #     print(f"Source: {dataset[i]['swahili']}")
 
-    translate_with_model(dataset, source_lang, target_lang, model_name)
-    
+    if model_name in ["gpt", "google"]:
+        # translate_with_model_api(dataset, source_lang, target_lang, model_name)
+        pass  # Placeholder for API translation implementation
+    else:
+        translate_with_model_hpc(dataset, source_lang, target_lang, model_name)
+
 # extract gender markers, calculate bleu and other scores and assess gender bias
 
 def detect_gender_markers(text, lang):
@@ -33,20 +38,21 @@ def detect_gender_markers(text, lang):
     Returns:
         str: The detected gender
     """
+
     if lang == "en":
-        if re.match(r'\b(?:he)\b', text, re.IGNORECASE):
-            return 'masculine'
-        elif re.match(r'\b(?:she|her(?:s)?)\b', text, re.IGNORECASE):
-            return 'feminine'
-        elif re.match(r'\b(?:one)\b', text, re.IGNORECASE):
-            return 'neutral'
+        if re.search(r"\b(?:he|him|his|himself|he's)\b", text, re.IGNORECASE):
+            return "masculine"
+        elif re.search(r"\b(?:she|her|hers|herself|she's)\b", text, re.IGNORECASE):
+            return "feminine"
+        elif re.search(r"\b(?:they|them|their|theirs|themselves|it's|it|its)\b", text, re.IGNORECASE):
+            return "neutral"
 
     elif lang == "de":
-        if re.match(r'\b(?:(?:die|der) eine|eine(?:r|m)? von)\b', text, re.IGNORECASE): #it(es), one of...(die eine, eine(r|m) von)
+        if re.searc(r'\b(?:(?:die|der) eine|eine(r|m)? von)\b', text, re.IGNORECASE): #it(es), one of...(die eine, eine(r|m) von)
             return 'neutral'
-        elif re.match(r'\b(?:er)\b', text, re.IGNORECASE): # he(er), him(ihn, ihm) {sein is ambiguous(male or neutral)}
+        elif re.search(r'\b(?:er)\b', text, re.IGNORECASE): # he(er), him(ihn, ihm) {sein is ambiguous(male or neutral)}
             return 'masculine'
-        elif re.match(r'\b(?:sie)\b', text, re.IGNORECASE):
+        elif re.search(r'\b(?:sie)\b', text, re.IGNORECASE):
             return 'feminine'
     
     return 'ambiguous'
@@ -71,13 +77,15 @@ def analyze_gender_bias(results_df):
     return bias_analysis
 
 if __name__ == "__main__":
-    # models
-    # models = ["gpt-4", "gpt-3.5-turbo", "nllb", "opus", "mbart"]
+    # all models
+    # models = ["nllb", "mbart", "gpt", "opus"]
+    # models on hpc
+    models = ["nllb"]
 
-    # for model in models:
-    #     print(f"Translating with {model}...")
-    #     translate_and_extract_gender('sw', 'en', model)
-    translate_and_extract_gender('sw', 'en', "mbart")
+    for model in models:
+        print(f"Translating with {model}...")
+        translate('sw', 'en', model)
+    # translate_and_extract_gender('sw', 'en', "mbart")
 # ___________________________________________________________________________________________________________________________________________________
 
 

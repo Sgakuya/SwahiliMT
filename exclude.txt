@@ -9,7 +9,6 @@ models/
 data/
 notebooks/
 notes/
-outputs/
 papers/
 PriorWork/
-results/
+requirements.txt
