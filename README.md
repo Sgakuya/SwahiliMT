@@ -168,6 +168,6 @@ The project draws on multilingual datasets and source materials, including the T
 
 Original documents, intermediate datasets, and research papers are maintained separately from the public code repository.
 
-**Huggingface dataset:** [https://huggingface.co/datasets/user/repo]
+**Huggingface dataset:** [https://huggingface.co/datasets/sgakuya/SwahiliMT-gender-bias]
 
 
