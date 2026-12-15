@@ -166,7 +166,7 @@ Translation experiments can involve substantial numbers of sentences and computa
 
 The project draws on multilingual datasets and source materials, including the Translate-With-Care dataset and Swahili-language documents.
 
-Original documents, intermediate datasets, and research papers are maintained separately from the public code repository.
+The parallel dataset created and used for this project is available at the link below.
 
 **Huggingface dataset:** [https://huggingface.co/datasets/sgakuya/SwahiliMT-gender-bias]
 
