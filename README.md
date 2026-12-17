@@ -58,7 +58,7 @@ Model availability, supported language pairs, and configurations may vary betwee
 ├── scripts/
 │   ├── download_models.py    # Model download and setup
 │   ├── preprocess.py         # Data preprocessing
-│   ├── translate.py          # Local model translation
+│   ├── translate.py          # Shared translation workflow; API and HPC code kept separate due to differing Python versions
 │   ├── translate_api.py      # API-based translation
 │   ├── translate_hpc.py      # HPC translation execution
 │   └── utils.py              # Shared utility functions
